@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}Find Jobs - SyncRecruit{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3 mb-4 mb-lg-0">
+            <div class="card card-custom p-4 sticky-top" style="top: 100px;">
+                <h5 class="fw-bold mb-4">Filters</h5>
+
+                <form action="{{ url_for('jobs') }}" method="GET">
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Search</label>
+                        <input type="text" name="search" class="form-control" placeholder="Job title or keyword"
+                            value="{{ request.args.get('search', '') }}">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Location</label>
+                        <input type="text" name="location" class="form-control" placeholder="City or remote"
+                            value="{{ request.args.get('location', '') }}">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Job Type</label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="job_type" id="typeFullTime"
+                                value="Full Time" {% if 'Full Time' in request.args.getlist('job_type') %}checked{%
+                                endif %}>
+                            <label class="form-check-label text-muted-custom" for="typeFullTime">Full Time</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="job_type" id="typePartTime"
+                                value="Part Time" {% if 'Part Time' in request.args.getlist('job_type') %}checked{%
+                                endif %}>
+                            <label class="form-check-label text-muted-custom" for="typePartTime">Part Time</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="job_type" id="typeRemote"
+                                value="Remote" {% if 'Remote' in request.args.getlist('job_type') %}checked{% endif %}>
+                            <label class="form-check-label text-muted-custom" for="typeRemote">Remote</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="job_type" id="typeContract"
+                                value="Contract" {% if 'Contract' in request.args.getlist('job_type') %}checked{% endif
+                                %}>
+                            <label class="form-check-label text-muted-custom" for="typeContract">Contract</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="job_type" id="typeInternship"
+                                value="Internship" {% if 'Internship' in request.args.getlist('job_type') %}checked{%
+                                endif %}>
+                            <label class="form-check-label text-muted-custom" for="typeInternship">Internship</label>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Experience Level Filter -->
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Experience Level</label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="experience_level" id="levelEntry"
+                                value="Entry" {% if 'Entry' in request.args.getlist('experience_level') %}checked{%
+                                endif %}>
+                            <label class="form-check-label text-muted-custom" for="levelEntry">Entry Level</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="experience_level" id="levelMid"
+                                value="Mid" {% if 'Mid' in request.args.getlist('experience_level') %}checked{% endif
+                                %}>
+                            <label class="form-check-label text-muted-custom" for="levelMid">Mid Level</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="experience_level" id="levelSenior"
+                                value="Senior" {% if 'Senior' in request.args.getlist('experience_level') %}checked{%
+                                endif %}>
+                            <label class="form-check-label text-muted-custom" for="levelSenior">Senior Level</label>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Work Model Filter -->
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Work Model</label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="work_model" id="modelOnsite"
+                                value="On-site" {% if 'On-site' in request.args.getlist('work_model') %}checked{% endif
+                                %}>
+                            <label class="form-check-label text-muted-custom" for="modelOnsite">On-site</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="work_model" id="modelRemote"
+                                value="Remote" {% if 'Remote' in request.args.getlist('work_model') %}checked{% endif
+                                %}>
+                            <label class="form-check-label text-muted-custom" for="modelRemote">Remote</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="work_model" id="modelHybrid"
+                                value="Hybrid" {% if 'Hybrid' in request.args.getlist('work_model') %}checked{% endif
+                                %}>
+                            <label class="form-check-label text-muted-custom" for="modelHybrid">Hybrid</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 mb-2">Apply Filters</button>
+                    <a href="{{ url_for('jobs') }}" class="btn btn-outline-secondary w-100 btn-sm">Clear All</a>
+                </form>
+            </div>
+        </div>
+
+        <!-- Job Listings -->
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <div>
+                    <h3 class="fw-bold mb-1">Explore Jobs</h3>
+                    <p class="text-muted-custom mb-0">Showing {{ jobs|length }} job{{ 's' if jobs|length != 1 }}</p>
+                </div>
+                <div class="d-flex align-items-center">
+                    <label class="me-2 text-muted-custom text-nowrap">Sort by:</label>
+                    <select class="form-select form-select-sm" style="width: auto;">
+                        <option value="newest">Newest First</option>
+                        <option value="relevant">Most Relevant</option>
+                        <option value="salary">Highest Salary</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                {% for job in jobs %}
+                <div class="col-md-6">
+                    <div class="card card-custom job-card h-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between mb-3">
+                            <div class="company-logo">
+                                <i class="fa-solid fa-code"></i>
+                            </div>
+                            <div class="d-flex gap-1 flex-wrap justify-content-end">
+                                <span class="job-type-badge">{{ job.job_type }}</span>
+                                {% if job.experience_level %}
+                                <span class="badge"
+                                    style="background-color: rgba(16,185,129,0.12); color: #059669; font-size:0.75rem; font-weight:600; padding: 4px 10px; border-radius: 20px;">{{
+                                    job.experience_level }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <h5 class="fw-bold mb-1">
+                            <a href="{{ url_for('job_details', job_id=job.job_id) }}"
+                                class="text-decoration-none text-reset">{{ job.title }}</a>
+                        </h5>
+                        <p class="text-muted-custom mb-2"><i class="fa-solid fa-briefcase me-2"></i>{{ job.company_name
+                            }}</p>
+
+                        {% if job.work_model %}
+                        <p class="text-muted-custom mb-3 small">
+                            <i class="fa-solid fa-laptop-house me-1"></i>{{ job.work_model }}
+                        </p>
+                        {% endif %}
+
+                        <p class="text-muted-custom small mb-4 line-clamp-2">
+                            {{ job.skills_required[:120] + '...' if job.skills_required and job.skills_required|length >
+                            120 else job.skills_required or '' }}
+                        </p>
+
+                        <div class="d-flex align-items-center text-muted-custom mb-4 small mt-auto">
+                            <span class="me-3"><i class="fa-solid fa-location-dot me-1"></i> {{ job.location }}</span>
+                            <span><i class="fa-solid fa-money-bill me-1"></i> {{ job.salary if job.salary else 'Not
+                                Disclosed' }}</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted-custom small">
+                                <i class="fa-regular fa-clock me-1"></i>
+                                Posted {{ job.created_at.strftime('%b %d') if job.created_at else 'Recently' }}
+                            </span>
+                            <a href="{{ url_for('job_details', job_id=job.job_id) }}"
+                                class="btn btn-outline-custom btn-sm">View Details</a>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12 text-center py-5 text-muted">
+                    <i class="fa-solid fa-magnifying-glass fs-1 mb-3 d-block opacity-30"></i>
+                    No jobs found matching your criteria. Try adjusting your filters.
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if jobs %}
+            <!-- Pagination UI (static — wire up when adding pagination to app.py) -->
+            <nav class="mt-5" aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item disabled">
+                        <a class="page-link border-0 text-muted-custom" href="javascript:void(0)" tabindex="-1"
+                            aria-disabled="true"><i class="fa-solid fa-chevron-left"></i></a>
+                    </li>
+                    <li class="page-item active"><a class="page-link border-0 rounded mx-1"
+                            href="javascript:void(0)">1</a></li>
+                    <li class="page-item"><a class="page-link border-0 text-muted-custom mx-1"
+                            href="javascript:void(0)">2</a></li>
+                    <li class="page-item"><a class="page-link border-0 text-muted-custom mx-1"
+                            href="javascript:void(0)">3</a></li>
+                    <li class="page-item">
+                        <a class="page-link border-0 text-muted-custom" href="javascript:void(0)"><i
+                                class="fa-solid fa-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

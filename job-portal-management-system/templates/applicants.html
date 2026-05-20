@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}Applicants - Recruiter Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Back to Dashboard Link -->
+    <div class="mb-4">
+        <a href="{{ url_for('recruiter_dashboard') }}" class="btn btn-outline-custom btn-sm">
+            <i class="fa-solid fa-arrow-left me-2"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Job Header Block -->
+    <div class="card card-custom p-4 mb-4 border-0 shadow-sm" style="background: linear-gradient(135deg, var(--bg-white) 0%, rgba(99, 102, 241, 0.02) 100%);">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+            <div>
+                <span class="badge bg-primary bg-opacity-10 text-primary mb-2 px-3 py-2 text-uppercase fw-bold" style="font-size: 0.75rem;">Applicants Management</span>
+                <h2 class="fw-bold mb-2">{{ job.title }}</h2>
+                <div class="d-flex flex-wrap gap-3 text-muted-custom small align-items-center">
+                    <span><i class="fa-solid fa-briefcase me-1"></i> {{ job.job_type }}</span>
+                    <span><i class="fa-solid fa-location-dot me-1"></i> {{ job.location }}</span>
+                    <span><i class="fa-solid fa-users me-1"></i> {{ applicants|length }} total applicant{{ 's' if applicants|length != 1 }}</span>
+                </div>
+            </div>
+            <div class="mt-3 mt-md-0">
+                <a href="{{ url_for('job_details', job_id=job.job_id) }}" class="btn btn-sm btn-outline-custom">
+                    <i class="fa-solid fa-eye me-1"></i> View Job Post
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card card-custom p-4 mb-5 border-0 shadow-sm">
+        <form method="GET" action="{{ url_for('view_applicants', job_id=job.job_id) }}" class="row g-3 align-items-end">
+            <div class="col-md-8">
+                <label for="skills" class="form-label fw-semibold text-muted-custom small">Filter by Skill Keywords</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fa-solid fa-wand-magic-sparkles text-primary"></i></span>
+                    <input type="text" id="skills" name="skills" class="form-control" placeholder="e.g. Python, SQL, React" value="{{ filter_skills or '' }}">
+                </div>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary-custom flex-grow-1"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+                {% if filter_skills %}
+                <a href="{{ url_for('view_applicants', job_id=job.job_id) }}" class="btn btn-outline-secondary"><i class="fa-solid fa-rotate-left"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Applicants List -->
+    <h4 class="fw-bold mb-4">Candidates Pool</h4>
+    
+    <div class="row g-4">
+        {% for applicant in applicants %}
+        <div class="col-lg-6">
+            <div class="card card-custom h-100 p-4 shadow-sm border-0 d-flex flex-column">
+                
+                <!-- Candidate Info Top -->
+                <div class="d-flex align-items-start justify-content-between mb-3">
+                    <div class="d-flex align-items-center">
+                        <img src="https://ui-avatars.com/api/?name={{ applicant.fullname }}&background=6366F1&color=fff&size=50" class="rounded-circle me-3 shadow-sm" alt="Avatar">
+                        <div>
+                            <h5 class="fw-bold mb-1 d-flex flex-wrap align-items-center gap-2">
+                                {{ applicant.fullname }}
+                                {% if applicant.accepted_slot_time %}
+                                <span class="badge bg-success bg-opacity-10 text-success small" style="font-size: 0.65rem;" title="Interview scheduled!"><i class="fa-solid fa-calendar-check me-1"></i>Scheduled</span>
+                                {% elif applicant.suggested_slots_count > 0 %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning small" style="font-size: 0.65rem;" title="Proposed slot(s) waiting for candidate response"><i class="fa-regular fa-clock me-1"></i>Proposed ({{ applicant.suggested_slots_count }})</span>
+                                {% endif %}
+                            </h5>
+                            <p class="text-accent small fw-semibold mb-0" style="color: var(--accent-color);">{{ applicant.headline or 'Candidate Portfolio' }}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Social Links -->
+                    <div class="d-flex gap-2">
+                        {% if applicant.linkedin_url %}
+                        <a href="{{ applicant.linkedin_url }}" target="_blank" class="text-muted-custom hover-accent" title="LinkedIn"><i class="fa-brands fa-linkedin fs-5"></i></a>
+                        {% endif %}
+                        {% if applicant.github_url %}
+                        <a href="{{ applicant.github_url }}" target="_blank" class="text-muted-custom hover-accent" title="GitHub"><i class="fa-brands fa-github fs-5"></i></a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3 text-muted-custom small">
+                    <div class="mb-1"><i class="fa-regular fa-envelope me-2"></i> {{ applicant.email }}</div>
+                    <div><i class="fa-regular fa-clock me-2"></i> Applied on {{ applicant.applied_at.strftime('%b %d, %Y') if applicant.applied_at else 'Recently' }}</div>
+                </div>
+
+                <!-- Bio Summary -->
+                {% if applicant.summary %}
+                <p class="text-muted-custom small mb-3 line-clamp-3">
+                    {{ applicant.summary }}
+                </p>
+                {% endif %}
+
+                <!-- Candidate Skills Tags -->
+                {% if applicant.skills %}
+                <div class="mb-4">
+                    <div class="small fw-semibold text-muted-custom mb-2">Candidate Skills:</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for skill in applicant.skills.split(',') %}
+                        {% if skill.strip() %}
+                        <span class="badge bg-primary bg-opacity-10 text-accent rounded-pill px-2 py-1" style="font-size: 0.725rem; color: var(--accent-color);">{{ skill.strip() }}</span>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <hr class="mt-auto border-light opacity-50 mb-3">
+
+                <!-- Actions Bottom Panel -->
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <!-- Resume Download & Scheduler Links -->
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if applicant.resume_filename %}
+                        <a href="{{ url_for('download_resume', filename=applicant.resume_filename) }}" class="btn btn-sm btn-outline-custom">
+                            <i class="fa-solid fa-file-arrow-down me-1"></i> Resume
+                        </a>
+                        {% else %}
+                        <span class="text-muted small align-self-center"><i class="fa-solid fa-triangle-exclamation me-1"></i> No Resume</span>
+                        {% endif %}
+                        
+                        <a href="{{ url_for('schedule_interview_page', application_id=applicant.application_id) }}" class="btn btn-sm btn-outline-primary" style="border-color: var(--primary-color);">
+                            <i class="fa-regular fa-calendar-check me-1"></i> Schedule
+                        </a>
+                    </div>
+
+                    <!-- Status Selection Dropdown -->
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small fw-semibold text-muted-custom text-nowrap mb-0">Status:</label>
+                        <form action="{{ url_for('update_application_status', application_id=applicant.application_id) }}" method="POST" class="m-0">
+                            <select name="status" class="form-select form-select-sm fw-semibold" style="width: auto;" onchange="this.form.submit()">
+                                <option value="New" {% if applicant.status == 'New' %}selected{% endif %}>New</option>
+                                <option value="Reviewed" {% if applicant.status == 'Reviewed' %}selected{% endif %}>Reviewed</option>
+                                <option value="Interviewing" {% if applicant.status == 'Interviewing' %}selected{% endif %}>Interviewing</option>
+                                <option value="Offered" {% if applicant.status == 'Offered' %}selected{% endif %}>Offered</option>
+                                <option value="Rejected" {% if applicant.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                            </select>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5 text-muted card card-custom border-0 shadow-sm p-5">
+            <i class="fa-solid fa-users-slash fs-1 mb-3 d-block opacity-30 text-primary"></i>
+            {% if filter_skills %}
+            No applicants match the skill keyword "<strong>{{ filter_skills }}</strong>". Try searching other skills.
+            {% else %}
+            No applications received for this job posting yet.
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .hover-accent:hover {
+        color: var(--accent-color) !important;
+    }
+</style>
+{% endblock %}

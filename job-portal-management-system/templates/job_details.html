@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+
+{% block title %}Job Details - SyncRecruit{% endblock %}
+
+{% block content %}
+<!-- Job Header -->
+<section class="bg-primary text-white py-5" style="background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between">
+            <div class="d-flex align-items-center mb-4 mb-md-0">
+                <div class="company-logo bg-white text-primary me-4" style="width: 80px; height: 80px; font-size: 2.5rem;">
+                    <i class="fa-solid fa-code"></i>
+                </div>
+                <div>
+                    <h1 class="fw-bold mb-2">{{ job.title }}</h1>
+                    <div class="d-flex flex-wrap gap-3 text-white-50 align-items-center">
+                        <span><i class="fa-solid fa-briefcase me-2"></i>{{ job.company_name }}</span>
+                        <span><i class="fa-solid fa-location-dot me-2"></i>{{ job.location }}</span>
+                        <span><i class="fa-regular fa-clock me-2"></i>Posted {{ job.posted_at.strftime('%b %d, %Y') if job.posted_at else 'Recently' }}</span>
+                        <span class="badge bg-white text-primary rounded-pill px-3 py-2">{{ job.job_type }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-column gap-2 text-md-end">
+                <h3 class="fw-bold mb-0 text-white">{{ job.salary if job.salary else 'Not Disclosed' }}</h3>
+                <form action="{{ url_for('apply_job', job_id=job.job_id) }}" method="POST" class="d-inline mt-2">
+                    <button type="submit" class="btn btn-light text-primary fw-bold px-4 py-2 w-100">Apply Now</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+    <div class="row">
+        <!-- Main Details -->
+        <div class="col-lg-8 mb-4 mb-lg-0">
+            <div class="card card-custom p-4 p-md-5 mb-4">
+                <h4 class="fw-bold mb-4">Job Description</h4>
+                
+                <p class="text-muted-custom mb-4" style="white-space: pre-wrap;">{{ job.skills_required }}</p>
+                
+            </div>
+        </div>
+        
+        <!-- Sidebar Details -->
+        <div class="col-lg-4">
+            <!-- Skill Matcher Card -->
+            {% if session.get('role') == 'candidate' %}
+            <div class="card card-custom p-4 mb-4 shadow-sm border-0">
+                <h5 class="fw-bold mb-3 d-flex align-items-center">
+                    <i class="fa-solid fa-wand-magic-sparkles text-primary me-2"></i>
+                    Skill Match Score
+                </h5>
+                
+                {% if match_score is not none %}
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="position-relative d-inline-flex align-items-center justify-content-center me-3" style="width: 70px; height: 70px;">
+                            <!-- Circle Progress Bar -->
+                            <svg class="position-absolute" width="70" height="70" viewBox="0 0 36 36" style="transform: rotate(-90deg);">
+                                <path stroke-width="3.5" stroke="var(--border-color)" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <path stroke-width="3.5" stroke="var(--accent-color)" stroke-linecap="round" fill="none"
+                                      stroke-dasharray="{{ match_score }}, 100"
+                                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            </svg>
+                            <span class="fw-bold text-primary fs-5" style="z-index: 1;">{{ match_score }}%</span>
+                        </div>
+                        <div>
+                            {% if match_score >= 80 %}
+                                <div class="fw-bold text-success">Excellent Match!</div>
+                                <div class="text-muted-custom small">You match almost all requirements.</div>
+                            {% elif match_score >= 50 %}
+                                <div class="fw-bold text-warning">Good Match!</div>
+                                <div class="text-muted-custom small">You have several matching skills.</div>
+                            {% else %}
+                                <div class="fw-bold text-muted">A Few Gaps</div>
+                                <div class="text-muted-custom small">Try adding missing skills to stand out.</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    {% if matching_skills %}
+                    <div class="mb-3">
+                        <div class="small fw-semibold text-success mb-1"><i class="fa-solid fa-circle-check me-1"></i> Matching Skills:</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for skill in matching_skills %}
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1 small" style="font-size: 0.725rem;">{{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if missing_skills %}
+                    <div>
+                        <div class="small fw-semibold text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1"></i> Missing Skills:</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for skill in missing_skills %}
+                            <span class="badge bg-secondary bg-opacity-10 text-muted rounded-pill px-2 py-1 small" style="font-size: 0.725rem;">{{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-3">
+                        <p class="text-muted small mb-3">Add skills to your profile to see your dynamic skill match score.</p>
+                        <a href="{{ url_for('candidate_dashboard') }}#profile" class="btn btn-sm btn-outline-custom">Update Profile</a>
+                    </div>
+                {% endif %}
+            </div>
+            {% elif session.get('role') is none %}
+            <div class="card card-custom p-4 mb-4 text-center shadow-sm border-0">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-wand-magic-sparkles text-primary me-2"></i>Skill Matcher</h5>
+                <p class="text-muted-custom small mb-3">Are your skills a match for this job?</p>
+                <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary-custom w-100">Log In to Check Match</a>
+            </div>
+            {% endif %}
+
+            <!-- Company Info -->
+            <div class="card card-custom p-4 mb-4">
+                <h5 class="fw-bold mb-4">Company Overview</h5>
+                <div class="d-flex align-items-center mb-3">
+                    <div class="company-logo me-3">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-0">{{ job.company_name }}</h6>
+                    </div>
+                </div>
+                <p class="text-muted-custom small mb-4">
+                    Leading provider of innovative products and services in the industry.
+                </p>
+            </div>
+            
+            <!-- Actions -->
+            <div class="card card-custom p-4">
+                <h5 class="fw-bold mb-3">Job Overview</h5>
+                
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fa-regular fa-calendar text-primary me-3 fs-5"></i>
+                    <div>
+                        <div class="text-muted-custom small">Date Posted</div>
+                        <div class="fw-medium">{{ job.posted_at.strftime('%b %d, %Y') if job.posted_at else 'Recently' }}</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center mb-4">
+                    <i class="fa-solid fa-layer-group text-primary me-3 fs-5"></i>
+                    <div>
+                        <div class="text-muted-custom small">Job Type</div>
+                        <div class="fw-medium">{{ job.job_type }}</div>
+                    </div>
+                </div>
+                
+                <form action="{{ url_for('save_job', job_id=job.job_id) }}" method="POST">
+                    <button type="submit" class="btn btn-outline-custom w-100 mb-2"><i class="fa-regular fa-bookmark me-2"></i> Save Job</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Similar Jobs Section -->
+    {% if similar_jobs %}
+    <div class="mt-5 pt-4 border-top">
+        <h3 class="fw-bold mb-4">Similar Jobs</h3>
+        <div class="row g-4">
+            {% for s_job in similar_jobs %}
+            <div class="col-lg-4 col-md-6">
+                <div class="card card-custom job-card">
+                    <div class="d-flex justify-content-between mb-3">
+                        <div class="company-logo">
+                            <i class="fa-solid fa-briefcase"></i>
+                        </div>
+                        <span class="job-type-badge">{{ s_job.job_type }}</span>
+                    </div>
+                    <h5 class="fw-bold mb-1"><a href="{{ url_for('job_details', job_id=s_job.job_id) }}" class="text-decoration-none text-reset">{{ s_job.title }}</a></h5>
+                    <p class="text-muted-custom mb-3"><i class="fa-solid fa-briefcase me-2"></i>{{ s_job.company_name }}</p>
+                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                        <span class="fw-bold text-primary">{{ s_job.salary if s_job.salary else 'Not Disclosed' }}</span>
+                        <a href="{{ url_for('job_details', job_id=s_job.job_id) }}" class="btn btn-outline-custom btn-sm">View</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Schedule Interview - Recruiter Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Back Link -->
+    <div class="mb-4">
+        <a href="{{ url_for('view_applicants', job_id=application.job_id) }}" class="btn btn-outline-custom btn-sm">
+            <i class="fa-solid fa-arrow-left me-2"></i> Back to Applicants Pool
+        </a>
+    </div>
+
+    <!-- Page Title / Header Card -->
+    <div class="card card-custom p-4 mb-4 border-0 shadow-sm" style="background: linear-gradient(135deg, var(--bg-white) 0%, rgba(99, 102, 241, 0.03) 100%);">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+            <div>
+                <span class="badge bg-primary bg-opacity-10 text-primary mb-2 px-3 py-2 text-uppercase fw-bold" style="font-size: 0.75rem;">Interview Scheduler</span>
+                <h2 class="fw-bold mb-2">Schedule Interview: {{ application.candidate_name }}</h2>
+                <p class="text-muted-custom mb-0">
+                    <i class="fa-solid fa-briefcase me-1"></i> Position: <strong>{{ application.job_title }}</strong>
+                </p>
+            </div>
+            <div class="mt-3 mt-md-0">
+                <span class="badge {% if application.status == 'Interviewing' %}bg-primary{% elif application.status == 'Offered' %}bg-success{% elif application.status == 'Rejected' %}bg-danger{% else %}bg-secondary{% endif %} bg-opacity-10 text-nowrap px-3 py-2" style="font-size: 0.85rem;">
+                    Status: {{ application.status }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Propose A New Slot Card -->
+        <div class="col-lg-5">
+            <div class="card card-custom p-4 border-0 shadow-sm h-100">
+                <h4 class="fw-bold mb-4"><i class="fa-regular fa-calendar-plus text-primary me-2"></i>Suggest a Time Slot</h4>
+                <form action="{{ url_for('add_interview_slot', application_id=application.application_id) }}" method="POST">
+                    
+                    <!-- Date & Time Picker -->
+                    <div class="mb-3">
+                        <label for="interview_time" class="form-label fw-semibold text-muted-custom small">Date and Time</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-regular fa-clock text-primary"></i></span>
+                            <input type="datetime-local" id="interview_time" name="interview_time" class="form-control" required>
+                        </div>
+                        <div class="form-text small">Propose a convenient local date and time for the candidate.</div>
+                    </div>
+
+                    <!-- Duration Selector -->
+                    <div class="mb-3">
+                        <label for="duration_minutes" class="form-label fw-semibold text-muted-custom small">Duration</label>
+                        <select id="duration_minutes" name="duration_minutes" class="form-select" required>
+                            <option value="15">15 minutes (Screening)</option>
+                            <option value="30">30 minutes</option>
+                            <option value="45" selected>45 minutes (Standard)</option>
+                            <option value="60">60 minutes (1 hour)</option>
+                            <option value="90">90 minutes (Technical)</option>
+                        </select>
+                    </div>
+
+                    <!-- Location / Details (Zoom link / Meet Link / Venue) -->
+                    <div class="mb-4">
+                        <label for="location_details" class="form-label fw-semibold text-muted-custom small">Location or Meeting Link</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-location-dot text-primary"></i></span>
+                            <input type="text" id="location_details" name="location_details" class="form-control" placeholder="e.g. Zoom Link, Google Meet, Office Venue..." value="Online Video Meeting" required>
+                        </div>
+                        <div class="form-text small">Will be added to the calendar invitation when accepted.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 py-2">
+                        <i class="fa-solid fa-paper-plane me-2"></i>Suggest Slot
+                    </button>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- Proposed Slots List -->
+        <div class="col-lg-7">
+            <div class="card card-custom p-4 border-0 shadow-sm h-100">
+                <h4 class="fw-bold mb-4"><i class="fa-regular fa-calendar-check text-primary me-2"></i>Proposed Slots</h4>
+                
+                {% if slots %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Proposed Date & Time</th>
+                                <th>Duration</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for slot in slots %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">
+                                        <!-- formatted time or standard datetime format -->
+                                        {{ slot.interview_time.strftime('%b %d, %Y - %I:%M %p') if slot.interview_time.strftime else slot.interview_time }}
+                                    </div>
+                                </td>
+                                <td>{{ slot.duration_minutes }} min</td>
+                                <td>
+                                    <span class="text-truncate d-inline-block text-muted-custom small" style="max-width: 150px;" title="{{ slot.location_details }}">
+                                        {{ slot.location_details }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if slot.status == 'accepted' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Accepted</span>
+                                    {% elif slot.status == 'declined' %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1"><i class="fa-solid fa-circle-xmark me-1"></i> Declined</span>
+                                    {% else %}
+                                    <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1"><i class="fa-regular fa-clock me-1"></i> Suggested</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        {% if slot.status == 'accepted' %}
+                                        <a href="{{ url_for('download_invite', slot_id=slot.slot_id) }}" class="btn btn-sm btn-success" title="Download Calendar Invite (.ics)">
+                                            <i class="fa-regular fa-calendar-arrow-down"></i>
+                                        </a>
+                                        {% endif %}
+                                        <form action="{{ url_for('delete_interview_slot', slot_id=slot.slot_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove this slot proposal?')">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Proposal">
+                                                <i class="fa-regular fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-info border-0 shadow-sm mt-3 mb-0 small">
+                    <i class="fa-solid fa-circle-info me-2"></i>
+                    You can suggest multiple slot options to the candidate. When the candidate accepts a slot, the system will secure that choice, reject all other options, change the application status to <strong>Interviewing</strong>, and activate calendar downloads.
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fa-regular fa-calendar-days fs-1 mb-3 opacity-30 text-primary"></i>
+                    <p class="mb-0">No interview slots proposed yet.</p>
+                    <p class="small text-muted-custom">Use the form on the left to suggest convenient interview options to the candidate.</p>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
